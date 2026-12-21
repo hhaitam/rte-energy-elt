@@ -1,0 +1,26 @@
+version: 2
+
+unit_tests:
+  - name: energy_uses_the_real_length_of_the_day
+    description: On the day clocks go forward, 50 GW for the whole day is 23 hours, so 1,150 GWh.
+    model: fct_energy_daily
+    given:
+      - input: ref('stg_eco2mix')
+        rows:
+          - {measured_at: "2025-03-30 00:00:00+00", day: "2025-03-30", source_dataset: consolidated, consumption_mw: 50000, nuclear_mw: 40000, wind_mw: 10000, solar_mw: 0, hydro_mw: 0, bioenergy_mw: 0, gas_mw: 0, coal_mw: 0, oil_mw: 0, pumping_mw: 0, net_exchange_mw: 0, co2_g_per_kwh: 5}
+          - {measured_at: "2025-03-30 12:00:00+00", day: "2025-03-30", source_dataset: consolidated, consumption_mw: 50000, nuclear_mw: 40000, wind_mw: 10000, solar_mw: 0, hydro_mw: 0, bioenergy_mw: 0, gas_mw: 0, coal_mw: 0, oil_mw: 0, pumping_mw: 0, net_exchange_mw: 0, co2_g_per_kwh: 5}
+    expect:
+      rows:
+        - {day: "2025-03-30", hours: 23, expected_points: 46, is_complete: false, consumption_gwh: 1150.0, nuclear_gwh: 920.0, low_carbon_share: "1.0000"}
+
+  - name: co2_is_weighted_by_production
+    description: 10 g/kWh on 60 GW and 70 g/kWh on 20 GW give 25 g/kWh, not the plain average of 40.
+    model: fct_energy_daily
+    given:
+      - input: ref('stg_eco2mix')
+        rows:
+          - {measured_at: "2025-06-01 00:00:00+00", day: "2025-06-01", source_dataset: realtime, consumption_mw: 60000, nuclear_mw: 60000, wind_mw: 0, solar_mw: 0, hydro_mw: 0, bioenergy_mw: 0, gas_mw: 0, coal_mw: 0, oil_mw: 0, pumping_mw: 0, net_exchange_mw: 0, co2_g_per_kwh: 10}
+          - {measured_at: "2025-06-01 00:15:00+00", day: "2025-06-01", source_dataset: realtime, consumption_mw: 20000, nuclear_mw: 0, wind_mw: 0, solar_mw: 0, hydro_mw: 0, bioenergy_mw: 0, gas_mw: 20000, coal_mw: 0, oil_mw: 0, pumping_mw: 0, net_exchange_mw: 0, co2_g_per_kwh: 70}
+    expect:
+      rows:
+        - {day: "2025-06-01", co2_g_per_kwh: 25.0, low_carbon_share: "0.7500", peak_consumption_mw: 60000}
