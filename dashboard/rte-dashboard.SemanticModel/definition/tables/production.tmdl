@@ -1,0 +1,42 @@
+table production
+	lineageTag: 5a2ddfeb-229a-5754-bf3a-eb10f7c931e8
+
+	column date
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 32528532-d243-5d95-acd7-0d787292b84e
+		summarizeBy: none
+		sourceColumn: date
+
+	column filiere
+		dataType: string
+		sortByColumn: filiere_ordre
+		lineageTag: d6649226-bfde-5fe1-920a-5345ccb82339
+		summarizeBy: none
+		sourceColumn: filiere
+
+	column filiere_ordre
+		dataType: int64
+		formatString: 0
+		lineageTag: 6d6c7a5f-216d-517f-bd02-a12b6b2e157d
+		summarizeBy: none
+		sourceColumn: filiere_ordre
+
+	column gwh
+		dataType: double
+		lineageTag: ac52e91b-6f58-5a1a-b20e-639389f79acc
+		summarizeBy: none
+		sourceColumn: gwh
+
+	partition production = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(File.Contents(DossierDonnees & "\production.parquet")),
+					Types = Table.TransformColumnTypes(Source, {{"date", type date}, {"filiere", type text}, {"filiere_ordre", Int64.Type}, {"gwh", type number}})
+				in
+					Types
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table

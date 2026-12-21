@@ -1,0 +1,65 @@
+table calendrier
+	lineageTag: e5daace2-dd88-50e3-be74-5de4a631c1de
+
+	column date
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		lineageTag: 48ebbe6d-8e9a-55e5-809b-5e6fa01c4720
+		summarizeBy: none
+		sourceColumn: date
+
+	column annee
+		dataType: int64
+		formatString: 0
+		lineageTag: 934270c7-5c3f-5ff2-9fbe-80d011eeb552
+		summarizeBy: none
+		sourceColumn: annee
+
+	column mois_num
+		dataType: int64
+		formatString: 0
+		lineageTag: a40c5a29-2f46-5cd1-a0c0-421d37d78ee2
+		summarizeBy: none
+		sourceColumn: mois_num
+
+	column mois
+		dataType: string
+		sortByColumn: mois_num
+		lineageTag: 40b0cbaa-b748-5f92-8627-4c129f22c9a3
+		summarizeBy: none
+		sourceColumn: mois
+
+	column mois_cle
+		dataType: int64
+		formatString: 0
+		lineageTag: 7414bf5d-186a-5a02-bc68-28fe5fa48d96
+		summarizeBy: none
+		sourceColumn: mois_cle
+
+	column mois_annee
+		dataType: string
+		sortByColumn: mois_cle
+		lineageTag: 886633a0-6ddd-5111-880d-779b1d258635
+		summarizeBy: none
+		sourceColumn: mois_annee
+
+	column mois_debut
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 8ed69c57-26c0-5309-86b3-1d308ea439b7
+		summarizeBy: none
+		sourceColumn: mois_debut
+
+	partition calendrier = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(File.Contents(DossierDonnees & "\calendrier.parquet")),
+					Types = Table.TransformColumnTypes(Source, {{"date", type date}, {"annee", Int64.Type}, {"mois_num", Int64.Type}, {"mois", type text}, {"mois_cle", Int64.Type}, {"mois_annee", type text}, {"mois_debut", type date}})
+				in
+					Types
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table

@@ -6,3 +6,6 @@ __pycache__/
 dbt/target/
 dbt/logs/
 dbt/.user.yml
+dashboard/data/
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

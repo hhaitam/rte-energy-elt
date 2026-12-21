@@ -1,0 +1,7 @@
+/// Dossier qui contient les trois fichiers Parquet. À modifier si le projet est déplacé.
+expression DossierDonnees = "C:\rte-energy-elt\dashboard\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 2ed4045b-931b-5c93-ac32-b5d33c8da1bf
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text

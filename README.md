@@ -3,8 +3,9 @@
 An incremental ELT pipeline for French electricity data: consumption, production by
 source and CO₂ intensity, every quarter hour, published by RTE (eco2mix).
 
-Work in progress: loading, dbt models and daily scheduling with Airflow are done; a dashboard
-comes next.
+Loading, dbt models, daily scheduling with Airflow and a Power BI dashboard are done.
+
+![Power BI dashboard, overview page](dashboard/images/page-1.png)
 
 ```mermaid
 flowchart LR
@@ -13,6 +14,7 @@ flowchart LR
     STG --> DAY[fct_energy_daily]
     DAY --> MONTH[fct_energy_monthly]
     AF{{Airflow, every day at 06:00}} -.-> API
+    DAY -.->|Parquet export| BI[Power BI dashboard]
 ```
 
 ## What it does
@@ -94,6 +96,13 @@ flowchart LR
 Airflow 3.4 runs in one container (`airflow standalone`, LocalExecutor) and keeps its state
 in an `airflow` database on the same Postgres server. dbt has its own Python environment in
 the image, because its dependencies clash with Airflow's.
+
+## Dashboard
+
+A three-page Power BI report in [`dashboard/`](dashboard/README.md), saved as a Power BI
+project so it lives in Git as text: the year at a glance, winter against summer, and three
+findings (record exports, solar nearly doubling, three times more CO₂ per kWh in winter).
+`python -m rte_elt.export_dashboard` writes the Parquet files it reads.
 
 ## How to run it
 
