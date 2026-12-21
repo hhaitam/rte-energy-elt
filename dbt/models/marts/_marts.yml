@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: fct_energy_daily
+    description: Energy per French local day, in GWh, with shares and CO2 intensity.
+    columns:
+      - name: day
+        data_tests: [unique, not_null]
+      - name: low_carbon_share
+        description: Share of production that is not gas, coal or oil.
+        data_tests:
+          - not_null
+          - between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: co2_g_per_kwh
+        data_tests: [not_null]
+
+  - name: fct_energy_monthly
+    description: Energy per month, in TWh.
+    columns:
+      - name: month
+        data_tests: [unique, not_null]

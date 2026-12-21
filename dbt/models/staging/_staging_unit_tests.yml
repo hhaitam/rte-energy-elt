@@ -1,0 +1,56 @@
+version: 2
+
+unit_tests:
+  - name: consolidated_data_beats_real_time
+    model: stg_eco2mix
+    given:
+      - input: source('raw', 'raw_eco2mix')
+        rows:
+          - {id: 1, dataset: realtime, date_heure: "2025-06-01 10:00:00+00", payload: '{"consommation": 50000}'}
+          - {id: 2, dataset: consolidated, date_heure: "2025-06-01 10:00:00+00", payload: '{"consommation": 49000}'}
+    expect:
+      rows:
+        - {measured_at: "2025-06-01 10:00:00+00", source_dataset: consolidated, consumption_mw: 49000}
+
+  - name: latest_correction_wins
+    model: stg_eco2mix
+    given:
+      - input: source('raw', 'raw_eco2mix')
+        rows:
+          - {id: 1, dataset: realtime, date_heure: "2025-06-01 10:00:00+00", payload: '{"consommation": 50000}'}
+          - {id: 7, dataset: realtime, date_heure: "2025-06-01 10:00:00+00", payload: '{"consommation": 50300}'}
+    expect:
+      rows:
+        - {measured_at: "2025-06-01 10:00:00+00", consumption_mw: 50300}
+
+  - name: forecasts_and_placeholders_are_dropped
+    model: stg_eco2mix
+    given:
+      - input: source('raw', 'raw_eco2mix')
+        rows:
+          - {id: 1, dataset: realtime, date_heure: "2025-06-01 10:00:00+00", payload: '{"consommation": 50000}'}
+          - {id: 2, dataset: realtime, date_heure: "2025-06-01 10:15:00+00", payload: '{"consommation": null, "prevision_j": 51000}'}
+    expect:
+      rows:
+        - {measured_at: "2025-06-01 10:00:00+00"}
+
+  - name: numbers_sent_as_text_are_kept_and_nd_becomes_null
+    model: stg_eco2mix
+    given:
+      - input: source('raw', 'raw_eco2mix')
+        rows:
+          - {id: 1, dataset: realtime, date_heure: "2025-06-01 10:00:00+00", payload: '{"consommation": "50000", "nucleaire": 40000, "gaz": "ND"}'}
+    expect:
+      rows:
+        - {consumption_mw: 50000, nuclear_mw: 40000, gas_mw: null}
+
+  - name: spring_clock_change_duplicate_counts_once
+    model: stg_eco2mix
+    given:
+      - input: source('raw', 'raw_eco2mix')
+        rows:
+          - {id: 1, dataset: consolidated, date_heure: "2025-03-30 01:00:00+00", payload: '{"heure": "02:00", "consommation": 45000}'}
+          - {id: 2, dataset: consolidated, date_heure: "2025-03-30 01:00:00+00", payload: '{"heure": "03:00", "consommation": 45000}'}
+    expect:
+      rows:
+        - {measured_at: "2025-03-30 01:00:00+00", day: "2025-03-30", consumption_mw: 45000}

@@ -1,0 +1,17 @@
+name: rte
+version: "1.0.0"
+profile: rte
+
+model-paths: [models]
+macro-paths: [macros]
+test-paths: [tests]
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  rte:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

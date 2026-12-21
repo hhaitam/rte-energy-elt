@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: stg_eco2mix
+    description: One row per measured point, in MW, best available version.
+    columns:
+      - name: measured_at
+        data_tests: [unique, not_null]
+      - name: day
+        description: Local French date.
+        data_tests: [not_null]
+      - name: consumption_mw
+        data_tests:
+          - not_null
+          - between:
+              arguments: {min_value: 20000, max_value: 110000}
+      - name: nuclear_mw
+        data_tests:
+          - between:
+              arguments: {min_value: 0, max_value: 65000}
+      - name: co2_g_per_kwh
+        data_tests:
+          - between:
+              arguments: {min_value: 0, max_value: 200}
