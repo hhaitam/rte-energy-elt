@@ -50,3 +50,19 @@ jobs:
 
       - name: Run integration tests (real Postgres)
         run: pytest -v -m integration
+
+  airflow-dag:
+    # The DAG tests need Airflow, so they run inside the same image as the scheduler.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Build the Airflow image
+        run: docker build -f docker/airflow.Dockerfile -t rte-airflow .
+
+      - name: Check the DAG loads and its steps are in order
+        run: |
+          docker run --rm -v "$PWD":/opt/rte:ro -w /opt/rte \
+            -e PYTHONPATH=/opt/rte/src -e PYTHONDONTWRITEBYTECODE=1 rte-airflow \
+            bash -c "pip install -q pytest && python -m pytest -v -p no:cacheprovider tests/test_dag.py"
