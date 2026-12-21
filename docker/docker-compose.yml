@@ -1,0 +1,18 @@
+# A project name of its own, so this database never shares a volume with another project.
+name: rte-energy-elt
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: rte_postgres
+    environment:
+      POSTGRES_USER: rte_user
+      POSTGRES_PASSWORD: rte_pass
+      POSTGRES_DB: rte
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
