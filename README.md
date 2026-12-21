@@ -3,7 +3,8 @@
 An incremental ELT pipeline for French electricity data: consumption, production by
 source and CO₂ intensity, every quarter hour, published by RTE (eco2mix).
 
-Work in progress: loading and dbt models are done; scheduling and a dashboard come next.
+Work in progress: loading, dbt models and daily scheduling with Airflow are done; a dashboard
+comes next.
 
 ```mermaid
 flowchart LR
@@ -11,6 +12,7 @@ flowchart LR
     RAW -->|dbt| STG[stg_eco2mix<br/>one clean row per point]
     STG --> DAY[fct_energy_daily]
     DAY --> MONTH[fct_energy_monthly]
+    AF{{Airflow, every day at 06:00}} -.-> API
 ```
 
 ## What it does
@@ -69,6 +71,30 @@ Totals from 2023 to 2025 (consolidated data):
 | 2024 | 440.1 TWh | 537.7 TWh | 361.7 TWh | 89.6 TWh | 96.4% |
 | 2025 | 443.9 TWh | 545.9 TWh | 373.0 TWh | 93.2 TWh | 96.7% |
 
+## Scheduling (Airflow)
+
+The DAG `rte_energy_daily` runs every day at 06:00, Paris time:
+
+```mermaid
+flowchart LR
+    R[load_realtime] --> D[dbt_build]
+    C[load_consolidated] --> D
+    D --> F[check_freshness]
+```
+
+- The two loads run side by side and retry twice, 10 minutes apart, since the API can be
+  briefly unavailable.
+- `dbt_build` runs only once both loads have succeeded, so the models are never rebuilt from
+  a half-finished load. It does not retry: a failed dbt test means bad data.
+- `check_freshness` fails if the latest measured point is more than 3 hours old, which
+  catches the case where RTE stops publishing while every run still "succeeds".
+- Missed days are not replayed (`catchup=False`): each run already reloads a margin of
+  past data.
+
+Airflow 3.4 runs in one container (`airflow standalone`, LocalExecutor) and keeps its state
+in an `airflow` database on the same Postgres server. dbt has its own Python environment in
+the image, because its dependencies clash with Airflow's.
+
 ## How to run it
 
 Prerequisites: Docker, Python 3.10+.
@@ -89,6 +115,16 @@ python -m rte_elt.cli incremental                 # what is new or corrected
 cd dbt && dbt build --profiles-dir .              # models and their checks
 ```
 
+To schedule it, start Airflow too (the first start builds the image):
+
+```bash
+docker compose -f docker/docker-compose.yml --profile airflow up -d
+docker exec rte_airflow airflow dags unpause rte_energy_daily
+```
+
+The Airflow UI is then at http://localhost:8080. It has no login screen and is meant for
+local use only: the port is open to this machine alone.
+
 ## Tests
 
 ```bash
@@ -98,6 +134,9 @@ pytest -m integration         # needs the Postgres container; uses a separate rt
 
 The integration tests also run dbt on a test database: once on balanced data, and once on
 data with a missing source, where dbt must stop before the monthly table.
+
+The DAG tests (`tests/test_dag.py`) need Airflow, so CI runs them inside the Airflow image:
+the DAG must load without errors, run at 06:00 Paris time, and keep its steps in order.
 
 CI runs all of them on every pull request.
 

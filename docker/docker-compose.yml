@@ -13,6 +13,56 @@ services:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "rte_user", "-d", "rte"]
+      interval: 5s
+      retries: 10
+
+  # Airflow starts only with --profile airflow. It keeps its own state in an
+  # "airflow" database on the same server, created here on first start.
+  airflow-db-init:
+    image: postgres:16
+    profiles: [airflow]
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      PGPASSWORD: rte_pass
+    command:
+      - bash
+      - -c
+      - >-
+        psql -h postgres -U rte_user -d rte -tAc "SELECT 1 FROM pg_database WHERE datname = 'airflow'" | grep -q 1
+        || createdb -h postgres -U rte_user airflow
+
+  airflow:
+    build:
+      context: ..
+      dockerfile: docker/airflow.Dockerfile
+    image: rte-airflow:3.4.1
+    container_name: rte_airflow
+    profiles: [airflow]
+    depends_on:
+      airflow-db-init: {condition: service_completed_successfully}
+    command: standalone
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://rte_user:rte_pass@postgres:5432/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/rte/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: Europe/Paris
+      AIRFLOW__API__WORKERS: "1"
+      # Local use only: no login screen. The port is open to this machine alone.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+      PYTHONPATH: /opt/rte/src
+      RTE_CONN_STR: host=postgres port=5432 dbname=rte user=rte_user password=rte_pass
+      RTE_DB_HOST: postgres
+      RTE_DB_PORT: "5432"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ..:/opt/rte:ro
+      - airflow-logs:/opt/airflow/logs
 
 volumes:
   pgdata:
+  airflow-logs:
