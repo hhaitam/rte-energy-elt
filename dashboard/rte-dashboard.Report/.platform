@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "rte-dashboard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "8a2c62f4-e5d5-580f-bae7-4b62e37306f8"
+  }
+}

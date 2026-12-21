@@ -1,0 +1,133 @@
+table jours
+	lineageTag: 7d7ba262-2a79-5711-9d5b-576d5ca617f0
+
+	/// Électricité consommée en France.
+	measure 'Consommation' = DIVIDE ( SUM ( jours[consommation_gwh] ), 1000 )
+		formatString: #,0.0 "TWh"
+		lineageTag: 72dde0fe-f5bf-5dd6-9c6e-cb93b75d93b7
+
+	measure 'Production' = DIVIDE ( SUM ( jours[production_gwh] ), 1000 )
+		formatString: #,0.0 "TWh"
+		lineageTag: 999d211f-001a-502a-b0f6-30de1950e444
+
+	/// Exports moins imports. RTE publie les échanges en négatif quand la France exporte.
+	measure 'Exports nets' = DIVIDE ( - SUM ( jours[echanges_gwh] ), 1000 )
+		formatString: #,0.0 "TWh"
+		lineageTag: 8ea91efe-902b-54e2-9e3c-67a361e7e7d2
+
+	/// Part de la production qui ne vient ni du gaz, ni du charbon, ni du fioul.
+	measure 'Part bas carbone' = 1 - DIVIDE ( SUM ( jours[fossile_gwh] ), SUM ( jours[production_gwh] ) )
+		formatString: 0.0 %
+		lineageTag: 85b38e3c-dec2-5dfc-9e3b-d754bbcd0b19
+
+	/// Grammes de CO₂ par kWh produit, moyenne pondérée par la production de chaque jour.
+	measure 'CO₂ par kWh' = DIVIDE ( SUMX ( jours, jours[co2_g_kwh] * jours[production_gwh] ), SUM ( jours[production_gwh] ) )
+		formatString: #,0.0 "g"
+		lineageTag: 4b5897b1-822a-57cb-a48b-6c818484e15e
+
+	measure 'Pic de consommation' = MAX ( jours[pic_mw] )
+		formatString: #,0 "MW"
+		lineageTag: 21fcb489-5779-5165-a9df-834c7d30860f
+
+	/// Jours où la France a importé plus qu’elle n’a exporté.
+	measure 'Jours d’import net' = CALCULATE ( COUNTROWS ( jours ), jours[echanges_gwh] > 0 )
+		formatString: 0
+		lineageTag: e55bdfbc-8e85-5e55-90ad-88ebaf242da0
+
+	measure 'Production par filière' = DIVIDE ( SUM ( production[gwh] ), 1000 )
+		formatString: #,0.0 "TWh"
+		lineageTag: 3a0bb93f-b41e-5f9f-91b2-f91d7c3be054
+
+	/// Moyenne par jour : compare des mois de longueur différente, ou un mois pas encore terminé.
+	measure 'Consommation par jour' = DIVIDE ( SUM ( jours[consommation_gwh] ), COUNTROWS ( jours ) )
+		formatString: #,0 "GWh"
+		lineageTag: 834ae586-6813-52eb-ac27-be3ab8da32ad
+
+	/// Production moyenne par jour, pour les filières filtrées.
+	measure 'Production par jour' = DIVIDE ( SUM ( production[gwh] ), DISTINCTCOUNT ( production[date] ) )
+		formatString: #,0 "GWh"
+		lineageTag: 17e40aaf-29cc-5659-a91f-44a7f90c30e6
+
+	measure 'Part de la filière' = 
+			DIVIDE (
+				[Production par filière],
+				CALCULATE ( [Production par filière], REMOVEFILTERS ( production[filiere], production[filiere_ordre] ) )
+			)
+		formatString: 0.0 %
+		lineageTag: d0b9d1e2-9930-5f42-8d58-ef71348eb41c
+
+	column date
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: c593c848-578c-5ef3-8c26-d5c6c666ca99
+		summarizeBy: none
+		sourceColumn: date
+
+	column consommation_gwh
+		dataType: double
+		lineageTag: d7f86806-8c16-5657-aefd-4356684aa5b6
+		summarizeBy: none
+		sourceColumn: consommation_gwh
+
+	column production_gwh
+		dataType: double
+		lineageTag: d2fc513a-1026-573e-be5b-d168be48d3ea
+		summarizeBy: none
+		sourceColumn: production_gwh
+
+	column echanges_gwh
+		dataType: double
+		lineageTag: 4b514601-1548-5018-9cf7-62ce95a83dd0
+		summarizeBy: none
+		sourceColumn: echanges_gwh
+
+	column pompage_gwh
+		dataType: double
+		lineageTag: a299643d-7a73-59ad-8449-c20b0cd4e235
+		summarizeBy: none
+		sourceColumn: pompage_gwh
+
+	column fossile_gwh
+		dataType: double
+		lineageTag: 417d64d1-3b5c-5053-8b0e-4d5c5f83e333
+		summarizeBy: none
+		sourceColumn: fossile_gwh
+
+	column co2_g_kwh
+		dataType: double
+		formatString: 0.0
+		lineageTag: aeaba326-b1e2-5cc2-b7ba-3134654f2b41
+		summarizeBy: none
+		sourceColumn: co2_g_kwh
+
+	column pic_mw
+		dataType: int64
+		formatString: #,0
+		lineageTag: 2c2e52d7-753a-5de9-bb22-b31083a66ac5
+		summarizeBy: none
+		sourceColumn: pic_mw
+
+	column heure_pic
+		dataType: string
+		lineageTag: 16240c87-0c03-52d9-ae92-533d5af14c60
+		summarizeBy: none
+		sourceColumn: heure_pic
+
+	column top10_pic
+		dataType: string
+		lineageTag: 5437b8db-38c9-59a8-9234-77f84cfe4693
+		summarizeBy: none
+		sourceColumn: top10_pic
+
+	partition jours = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(File.Contents(DossierDonnees & "\jours.parquet")),
+					Types = Table.TransformColumnTypes(Source, {{"date", type date}, {"consommation_gwh", type number}, {"production_gwh", type number}, {"echanges_gwh", type number}, {"pompage_gwh", type number}, {"fossile_gwh", type number}, {"co2_g_kwh", type number}, {"pic_mw", Int64.Type}, {"heure_pic", type text}, {"top10_pic", type text}})
+				in
+					Types
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table

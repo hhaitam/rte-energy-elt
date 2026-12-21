@@ -1,0 +1,7 @@
+relationship 24f64e5e-6a3c-5e7e-a4c0-4f168732c05d
+	fromColumn: production.date
+	toColumn: calendrier.date
+
+relationship 2ff69c62-3abe-5b48-a746-31fb34e2049e
+	fromColumn: jours.date
+	toColumn: calendrier.date
